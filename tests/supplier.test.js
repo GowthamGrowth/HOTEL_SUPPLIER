@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 test("supplier app required files exist", () => {
-  for (const file of ["index.html", "app.js", "styles.css"]) {
+  for (const file of ["index.html", "app.js", "config.js", "styles.css"]) {
     assert.ok(fs.existsSync(file), `${file} should exist`);
   }
   assert.ok(fs.existsSync("../kitchen-monitor/index.html"), "Kitchen monitor should be in its own app folder");
@@ -16,7 +16,9 @@ test("supplier app contains order workflow", () => {
   assert.match(html, /Customer Name/);
   assert.match(html, /Mobile Number/);
   assert.match(js, /\/api\/v1\/supplier\/orders/);
-  assert.match(js, /Cannot reach HotelPOS API/);
+  assert.match(js, /Cannot reach the HotelPOS API/);
+  assert.match(js, /request_id:\s*pendingRequestId/);
+  assert.match(fs.readFileSync("index.html", "utf8"), /<script src="config\.js\?v=1"><\/script>\s*<script src="app\.js\?v=11"/);
 });
 
 test("new orders select items before customer details and submission", () => {
@@ -114,12 +116,13 @@ test("supplier app restores an authenticated session after refresh", async () =>
   classes.get("appView").add("hidden");
 
   const apiCalls = [];
+  const apiOrigin = "https://api.example.test";
   vm.runInNewContext(fs.readFileSync("app.js", "utf8"), {
     document: {
       getElementById: element,
       querySelectorAll: () => []
     },
-    window: {},
+    window: { HOTELPOS_SUPPLIER_CONFIG: { apiUrl: apiOrigin } },
     localStorage: {
       getItem: (key) => values.get(key) || null,
       setItem: (key, value) => values.set(key, value),
@@ -141,6 +144,7 @@ test("supplier app restores an authenticated session after refresh", async () =>
   assert.equal(classes.get("loginView").has("hidden"), true);
   assert.equal(classes.get("appView").has("hidden"), false);
   assert.ok(apiCalls.some((call) => call.url.endsWith("/supplier/auth/session")));
+  assert.ok(apiCalls.every((call) => call.url.startsWith(apiOrigin)));
   assert.ok(apiCalls.every((call) => call.options.headers.Authorization === "Bearer saved-token"));
 });
 

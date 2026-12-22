@@ -1,7 +1,12 @@
 (function () {
-  const API_URL = localStorage.getItem("supplierApiUrl") || "http://127.0.0.1:8765";
+  const API_URL = (
+    localStorage.getItem("supplierApiUrl")
+    || window.HOTELPOS_SUPPLIER_CONFIG?.apiUrl
+    || "http://127.0.0.1:8765"
+  ).replace(/\/+$/, "");
   let cart = {};
   let menuItems = [];
+  let pendingRequestId = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -70,7 +75,7 @@
       });
     } catch {
       throw new Error(
-        `Cannot reach HotelPOS API at ${API_URL}. Start the HotelPOS desktop app, then retry.`
+        `Cannot reach the HotelPOS API at ${API_URL}. Check the API URL and internet connection, then retry.`
       );
     }
     const data = await response.json().catch(() => null);
@@ -312,6 +317,13 @@
       return;
     }
     const body = {
+      request_id: pendingRequestId || (
+        pendingRequestId = window.crypto?.randomUUID?.()
+        || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, character => {
+          const random = Math.random() * 16 | 0;
+          return (character === "x" ? random : (random & 3 | 8)).toString(16);
+        })
+      ),
       customer_name: customerName,
       customer_phone: customerPhone,
       order_type: orderType,
@@ -322,6 +334,7 @@
     };
     try {
       await api("/api/v1/supplier/orders", { method: "POST", body: JSON.stringify(body) });
+      pendingRequestId = null;
       cart = {};
       renderCart();
       $("customerName").value = "";
