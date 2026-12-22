@@ -34,6 +34,13 @@
           </label>
           <button id="supplierLogin" class="primary-button">Sign In <span aria-hidden="true">→</span></button>
           <div id="loginError" class="error" role="alert"></div>
+          <details class="api-setup">
+            <summary>Connection settings</summary>
+            <label for="loginApiUrl">API base URL</label>
+            <input id="loginApiUrl" type="url" placeholder="https://your-api.example.com" autocomplete="url">
+            <button id="saveLoginApiUrl" class="secondary-button" type="button">Save and test connection</button>
+            <p id="loginApiMessage" class="api-settings-message" aria-live="polite"></p>
+          </details>
           <small class="login-security">Your account is managed by your HotelPOS administrator.</small>
         </div>
       </section>
@@ -46,6 +53,7 @@
       <button class="nav-button active" data-view="newOrder">New Order</button>
       <button class="nav-button" data-view="orders">My Orders</button>
       <button class="nav-button" data-view="status">Live Status</button>
+      <button class="nav-button" data-view="settings">Settings</button>
       <button class="nav-button" id="supplierLogout">Sign Out</button>
     </aside>
 
@@ -60,6 +68,7 @@
           <span id="connectionText">Checking</span>
         </div>
       </header>
+      <div id="connectionError" class="connection-error" role="status" aria-live="polite"></div>
 
       <div class="content">
         <section id="newOrderView" class="view-panel">
@@ -151,12 +160,29 @@
             <div id="statusCards" class="status-grid"></div>
           </article>
         </section>
+
+        <section id="settingsView" class="view-panel hidden">
+          <article class="card api-settings-card">
+            <h2>API Connection</h2>
+            <p class="api-settings-description">Set the HTTPS address of the HotelPOS API. The override is saved in this browser and takes priority over the deployment configuration.</p>
+            <label for="settingsApiUrl">API base URL</label>
+            <input id="settingsApiUrl" type="url" placeholder="https://your-api.example.com" autocomplete="url">
+            <p class="api-settings-message">Use the API server address, not the supplier website domain.</p>
+            <div class="api-settings-actions">
+              <button id="saveSettingsApiUrl" class="primary-button" type="button">Save and test</button>
+              <button id="resetSettingsApiUrl" class="secondary-button" type="button">Use deployment URL</button>
+            </div>
+            <p id="settingsApiMessage" class="api-settings-message" aria-live="polite"></p>
+            <p class="active-api-label">Active API: <code id="activeApiUrl"></code></p>
+          </article>
+        </section>
       </div>
     </main>
   </section>
 
   <div id="toast" class="toast"></div>
-  <script src="config.js?v=1"></script>
+  <script src="config.js?v=2"></script>
+  <script src="api-config.js?v=1"></script>
   <script src="app.js?v=11"></script>
 </body>
 </html>

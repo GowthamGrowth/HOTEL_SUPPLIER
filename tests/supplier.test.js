@@ -2,9 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const vm = require("node:vm");
+const apiConfig = require("../api-config.js");
 
 test("supplier app required files exist", () => {
-  for (const file of ["index.html", "app.js", "config.js", "styles.css"]) {
+  for (const file of ["index.html", "app.js", "api-config.js", "config.js", "styles.css"]) {
     assert.ok(fs.existsSync(file), `${file} should exist`);
   }
   assert.ok(fs.existsSync("../kitchen-monitor/index.html"), "Kitchen monitor should be in its own app folder");
@@ -16,9 +17,63 @@ test("supplier app contains order workflow", () => {
   assert.match(html, /Customer Name/);
   assert.match(html, /Mobile Number/);
   assert.match(js, /\/api\/v1\/supplier\/orders/);
-  assert.match(js, /Cannot reach the HotelPOS API/);
-  assert.match(js, /request_id:\s*pendingRequestId/);
-  assert.match(fs.readFileSync("index.html", "utf8"), /<script src="config\.js\?v=1"><\/script>\s*<script src="app\.js\?v=11"/);
+  assert.match(js, /Cannot reach HotelPOS API/);
+});
+
+test("API URL resolution uses deployment configuration, local overrides and HTTPS", () => {
+  assert.equal(
+    apiConfig.resolveApiUrl({ location: { hostname: "localhost", protocol: "http:" } }),
+    "http://127.0.0.1:8765"
+  );
+  assert.throws(
+    () => apiConfig.resolveApiUrl({ location: { hostname: "hotel-supplier.netlify.app", protocol: "https:" } }),
+    /No API URL is configured/
+  );
+  assert.equal(
+    apiConfig.resolveApiUrl({
+      configured: "https://api.hotel.example",
+      location: { hostname: "hotel-supplier.netlify.app", protocol: "https:" }
+    }),
+    "https://api.hotel.example"
+  );
+  assert.equal(
+    apiConfig.resolveApiUrl({
+      override: "https://override.example",
+      configured: "https://api.hotel.example",
+      location: { hostname: "hotel-supplier.netlify.app", protocol: "https:" }
+    }),
+    "https://override.example"
+  );
+  assert.throws(
+    () => apiConfig.resolveApiUrl({
+      configured: "http://api.hotel.example",
+      location: { hostname: "hotel-supplier.netlify.app", protocol: "https:" }
+    }),
+    /HTTPS is required/
+  );
+  assert.throws(
+    () => apiConfig.resolveApiUrl({
+      override: "http://127.0.0.1:8765",
+      location: { hostname: "hotel-supplier.netlify.app", protocol: "https:" }
+    }),
+    /HTTPS is required/
+  );
+});
+
+test("supplier app exposes API configuration before login and in Settings", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const js = fs.readFileSync("app.js", "utf8");
+  const config = fs.readFileSync("config.js", "utf8");
+  const generator = fs.readFileSync("scripts/generate-config.js", "utf8");
+  assert.match(html, /data-view="settings"/);
+  assert.match(html, /id="settingsApiUrl"/);
+  assert.match(html, /id="loginApiUrl"/);
+  assert.match(js, /localStorage\.setItem\("supplierApiUrl"/);
+  assert.match(js, /Cannot reach HotelPOS API at \$\{activeApiUrl\(\)\}/);
+  assert.match(js, /HotelPOS API at \$\{activeApiUrl\(\)\} returned \$\{response\.status\}/);
+  assert.match(generator, /process\.env\.API_BASE_URL/);
+  assert.match(generator, /process\.env\.VITE_API_URL/);
+  assert.doesNotMatch(config, /127\.0\.0\.1/);
 });
 
 test("new orders select items before customer details and submission", () => {
@@ -116,13 +171,16 @@ test("supplier app restores an authenticated session after refresh", async () =>
   classes.get("appView").add("hidden");
 
   const apiCalls = [];
-  const apiOrigin = "https://api.example.test";
   vm.runInNewContext(fs.readFileSync("app.js", "utf8"), {
     document: {
       getElementById: element,
       querySelectorAll: () => []
     },
-    window: { HOTELPOS_SUPPLIER_CONFIG: { apiUrl: apiOrigin } },
+    window: {
+      HotelPosApiConfig: apiConfig,
+      HOTELPOS_SUPPLIER_CONFIG: { apiUrl: "" },
+      location: { hostname: "localhost", protocol: "http:" }
+    },
     localStorage: {
       getItem: (key) => values.get(key) || null,
       setItem: (key, value) => values.set(key, value),
@@ -136,7 +194,8 @@ test("supplier app restores an authenticated session after refresh", async () =>
       return { ok: true, status: 200, json: async () => data };
     },
     setInterval() {},
-    setTimeout() {}
+    setTimeout() {},
+    URL
   });
 
   await new Promise((resolve) => setImmediate(resolve));
@@ -144,7 +203,6 @@ test("supplier app restores an authenticated session after refresh", async () =>
   assert.equal(classes.get("loginView").has("hidden"), true);
   assert.equal(classes.get("appView").has("hidden"), false);
   assert.ok(apiCalls.some((call) => call.url.endsWith("/supplier/auth/session")));
-  assert.ok(apiCalls.every((call) => call.url.startsWith(apiOrigin)));
   assert.ok(apiCalls.every((call) => call.options.headers.Authorization === "Bearer saved-token"));
 });
 

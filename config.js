@@ -1,3 +1,1 @@
-window.HOTELPOS_SUPPLIER_CONFIG = {
-  apiUrl: "http://127.0.0.1:8765"
-};
+window.HOTELPOS_SUPPLIER_CONFIG = {"apiUrl":""};

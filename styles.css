@@ -51,6 +51,18 @@ label input, label select, label textarea { margin-top: 7px; }
 .login-card .primary-button span { font-size: 18px; line-height: 1; }
 .login-card .error { min-height: 18px; }
 .login-security { display: block; margin-top: 24px; color: #7b8797; font-size: 10px; line-height: 1.5; text-align: center; }
+.api-setup { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dce3ed; }
+.api-setup summary { color: #315d9c; font-size: 12px; font-weight: 750; cursor: pointer; }
+.api-setup label { margin: 12px 0 5px; }
+.api-setup input { margin: 0 0 9px; }
+.api-setup .secondary-button { min-height: 40px; }
+.api-settings-message { min-height: 18px; margin: 8px 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.api-settings-card { max-width: 720px; }
+.api-settings-card > label { margin-top: 18px; }
+.api-settings-description { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.api-settings-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 12px; }
+.active-api-label { margin-top: 20px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.active-api-label code { color: #1d4ed8; }
 .brand-mark { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--primary); color: white; font-weight: 900; }
 .brand-mark.small { width: 34px; height: 34px; border-radius: 9px; }
 .primary-button { width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: var(--primary); color: white; font-weight: 800; cursor: pointer; }
@@ -68,6 +80,8 @@ label input, label select, label textarea { margin-top: 7px; }
 .connection { display: flex; align-items: center; gap: 8px; border-radius: 20px; background: #dcfce7; color: #15803d; padding: 8px 12px; font-size: 12px; font-weight: 800; }
 .connection.offline { background: #fee2e2; color: #b91c1c; }
 .connection span:first-child { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.connection-error { padding: 0 24px; color: var(--danger); font-size: 11px; overflow-wrap: anywhere; }
+.connection-error:empty { display: none; }
 .content { padding: 20px 24px 40px; }
 .grid { display: grid; gap: 16px; }
 .order-layout { align-items: start; }
@@ -160,7 +174,7 @@ th { color: var(--muted); font-size: 12px; }
     width: 100%;
     height: calc(68px + env(safe-area-inset-bottom));
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     z-index: 50;
     padding: 7px 6px env(safe-area-inset-bottom);
     border-top: 1px solid #334155;
@@ -188,6 +202,7 @@ th { color: var(--muted); font-size: 12px; }
   .topbar h1 { font-size: 17px; }
   .topbar p { max-width: none; white-space: normal; font-size: 11px; }
   .connection { flex: 0 0 auto; gap: 6px; padding: 7px 8px; font-size: 10px; }
+  .connection-error { padding: 6px 12px 0; font-size: 10px; }
   .content { width: 100%; min-width: 0; padding: 10px 10px 20px; }
   .order-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .order-layout .card { padding: 12px; border-radius: 10px; }
@@ -231,6 +246,7 @@ th { color: var(--muted); font-size: 12px; }
   .order-customer { font-size: 14px; }
   .order-card-footer strong { font-size: 14px; }
   .status-grid { grid-template-columns: 1fr; }
+  .api-settings-actions { grid-template-columns: minmax(0,1fr); }
   .status-card { min-height: 100px; }
   .toast { left: 10px; right: 10px; bottom: calc(78px + env(safe-area-inset-bottom)); text-align: center; }
 }

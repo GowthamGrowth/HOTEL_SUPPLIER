@@ -1,14 +1,49 @@
 (function () {
-  const API_URL = (
-    localStorage.getItem("supplierApiUrl")
-    || window.HOTELPOS_SUPPLIER_CONFIG?.apiUrl
-    || "http://127.0.0.1:8765"
-  ).replace(/\/+$/, "");
+  const apiConfig = window.HotelPosApiConfig;
+  let API_URL = "";
+  let API_URL_CANDIDATE = "";
+  let API_CONFIG_ERROR = "";
   let cart = {};
   let menuItems = [];
-  let pendingRequestId = null;
 
   const $ = (id) => document.getElementById(id);
+
+  function configuredApiUrl() {
+    const config = window.HOTELPOS_SUPPLIER_CONFIG || {};
+    return config.apiUrl || window.API_BASE_URL || window.VITE_API_URL || "";
+  }
+
+  function refreshApiUrl() {
+    API_URL_CANDIDATE = localStorage.getItem("supplierApiUrl") || configuredApiUrl();
+    try {
+      API_URL = apiConfig.resolveApiUrl({
+        override: localStorage.getItem("supplierApiUrl"),
+        configured: configuredApiUrl(),
+        location: window.location
+      });
+      API_CONFIG_ERROR = "";
+    } catch (error) {
+      API_URL = "";
+      API_CONFIG_ERROR = error.message;
+    }
+    updateApiSettingsDisplay();
+  }
+
+  function activeApiUrl() {
+    return API_URL || API_URL_CANDIDATE || "not configured";
+  }
+
+  function updateApiSettingsDisplay() {
+    const value = localStorage.getItem("supplierApiUrl") || API_URL || API_URL_CANDIDATE;
+    for (const id of ["loginApiUrl", "settingsApiUrl"]) {
+      const input = $(id);
+      if (input) input.value = value || "";
+    }
+    const activeUrl = $("activeApiUrl");
+    if (activeUrl) activeUrl.textContent = activeApiUrl();
+  }
+
+  refreshApiUrl();
 
   function showApp(user) {
     if (user && user.name) localStorage.setItem("supplierName", user.name);
@@ -62,6 +97,9 @@
   }
 
   async function api(path, options = {}) {
+    if (API_CONFIG_ERROR) {
+      throw new Error(`Cannot reach HotelPOS API at ${activeApiUrl()}: ${API_CONFIG_ERROR}`);
+    }
     const token = localStorage.getItem("supplierToken");
     let response;
     try {
@@ -74,9 +112,7 @@
         }
       });
     } catch {
-      throw new Error(
-        `Cannot reach the HotelPOS API at ${API_URL}. Check the API URL and internet connection, then retry.`
-      );
+      throw new Error(`Cannot reach HotelPOS API at ${activeApiUrl()}. Check the API URL and your internet connection.`);
     }
     const data = await response.json().catch(() => null);
     if (!response.ok) {
@@ -85,7 +121,9 @@
         $("loginView").classList.remove("hidden");
         $("appView").classList.add("hidden");
       }
-      const error = new Error(data?.detail || "Request failed");
+      const error = new Error(
+        `HotelPOS API at ${activeApiUrl()} returned ${response.status}: ${data?.detail || "Request failed"}`
+      );
       error.status = response.status;
       throw error;
     }
@@ -120,17 +158,55 @@
     location.reload();
   });
 
+  const views = {
+    newOrder: { id: "newOrderView", title: "New Order", subtitle: "Select items, then review and send your order" },
+    orders: { id: "ordersView", title: "My Orders", subtitle: "Review orders submitted from this account" },
+    status: { id: "statusView", title: "Live Status", subtitle: "Track active order progress" },
+    settings: { id: "settingsView", title: "Settings", subtitle: "Configure the online API connection" }
+  };
+
   document.querySelectorAll(".nav-button[data-view]").forEach((button) => {
     button.addEventListener("click", () => {
       document.querySelectorAll(".nav-button").forEach((item) => item.classList.remove("active"));
       button.classList.add("active");
       document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.add("hidden"));
       const view = button.dataset.view;
-      $(view === "newOrder" ? "newOrderView" : view === "orders" ? "ordersView" : "statusView").classList.remove("hidden");
-      $("pageTitle").textContent = view === "newOrder" ? "New Order" : view === "orders" ? "My Orders" : "Live Status";
+      const selectedView = views[view];
+      if (!selectedView) return;
+      $(selectedView.id).classList.remove("hidden");
+      $("pageTitle").textContent = selectedView.title;
+      $("pageSubtitle").textContent = selectedView.subtitle;
       if (view === "orders") loadOrders();
       if (view === "status") loadStatus();
+      if (view === "settings") updateApiSettingsDisplay();
     });
+  });
+
+  async function saveApiUrl(inputId, messageId) {
+    const message = $(messageId);
+    message.textContent = "";
+    try {
+      const normalizedUrl = apiConfig.normalizeApiUrl($(inputId).value, window.location);
+      localStorage.setItem("supplierApiUrl", normalizedUrl);
+      refreshApiUrl();
+      message.textContent = "API URL saved. Checking connection…";
+      await checkConnection();
+      message.textContent = $("connectionError").textContent || `Connected to ${activeApiUrl()}.`;
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  }
+
+  $("saveLoginApiUrl").addEventListener("click", () => saveApiUrl("loginApiUrl", "loginApiMessage"));
+  $("saveSettingsApiUrl").addEventListener("click", () => saveApiUrl("settingsApiUrl", "settingsApiMessage"));
+  $("resetSettingsApiUrl").addEventListener("click", async () => {
+    localStorage.removeItem("supplierApiUrl");
+    refreshApiUrl();
+    $("settingsApiMessage").textContent = API_CONFIG_ERROR || "Using the deployment API URL.";
+    await checkConnection();
+    if (!API_CONFIG_ERROR) {
+      $("settingsApiMessage").textContent = $("connectionError").textContent || `Connected to ${activeApiUrl()}.`;
+    }
   });
 
   function updateOrderTypeFields() {
@@ -154,9 +230,11 @@
       await api("/api/v1/health");
       $("connectionText").textContent = "Connected";
       $("connectionDot").parentElement.classList.remove("offline");
-    } catch (_) {
+      $("connectionError").textContent = "";
+    } catch (error) {
       $("connectionText").textContent = "Offline";
       $("connectionDot").parentElement.classList.add("offline");
+      $("connectionError").textContent = error.message;
     }
   }
 
@@ -317,13 +395,6 @@
       return;
     }
     const body = {
-      request_id: pendingRequestId || (
-        pendingRequestId = window.crypto?.randomUUID?.()
-        || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, character => {
-          const random = Math.random() * 16 | 0;
-          return (character === "x" ? random : (random & 3 | 8)).toString(16);
-        })
-      ),
       customer_name: customerName,
       customer_phone: customerPhone,
       order_type: orderType,
@@ -334,7 +405,6 @@
     };
     try {
       await api("/api/v1/supplier/orders", { method: "POST", body: JSON.stringify(body) });
-      pendingRequestId = null;
       cart = {};
       renderCart();
       $("customerName").value = "";
