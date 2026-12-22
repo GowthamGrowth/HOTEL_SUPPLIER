@@ -1,0 +1,10 @@
+{
+  "name": "hotelpos-supplier-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "python -m http.server 4173 --directory .",
+    "build": "node scripts/validate.js",
+    "test": "node --test tests/supplier.test.js"
+  }
+}

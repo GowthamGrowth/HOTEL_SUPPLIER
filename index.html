@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HotelPOS Supplier Order</title>
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body>
+  <section id="loginView" class="login-view">
+    <div class="login-shell">
+      <section class="login-intro">
+        <div class="login-brand"><span class="brand-mark">H</span><strong>HotelPOS</strong></div>
+        <span class="login-eyebrow">SUPPLIER ORDERING</span>
+        <h1>Good service<br><span>starts here.</span></h1>
+        <p>Take customer orders with confidence and send them straight to your kitchen and main POS.</p>
+        <div class="login-benefits">
+          <div><span class="benefit-icon">01</span><span><strong>Quick order entry</strong><small>Find menu items and build an order in seconds.</small></span></div>
+          <div><span class="benefit-icon">02</span><span><strong>Live order updates</strong><small>Follow each order from the counter to ready.</small></span></div>
+        </div>
+        <small class="login-footer">A simpler way to serve every customer.</small>
+      </section>
+      <section class="login-panel">
+        <div class="login-card">
+          <div class="login-card-mark"><span class="brand-mark">H</span></div>
+          <span class="form-eyebrow">WELCOME BACK</span>
+          <h2>Sign in to your account</h2>
+          <p>Enter your supplier account details to continue.</p>
+          <label>Username
+            <input id="supplierUsername" value="supplier" autocomplete="username" placeholder="Enter your username">
+          </label>
+          <label>Password
+            <input id="supplierPassword" type="password" value="" autocomplete="current-password" placeholder="Enter your password">
+          </label>
+          <button id="supplierLogin" class="primary-button">Sign In <span aria-hidden="true">→</span></button>
+          <div id="loginError" class="error" role="alert"></div>
+          <small class="login-security">Your account is managed by your HotelPOS administrator.</small>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="appView" class="app-view hidden">
+    <aside class="side-nav">
+      <div class="brand"><span class="brand-mark small">H</span><strong>HotelPOS</strong></div>
+      <button class="nav-button active" data-view="newOrder">New Order</button>
+      <button class="nav-button" data-view="orders">My Orders</button>
+      <button class="nav-button" data-view="status">Live Status</button>
+      <button class="nav-button" id="supplierLogout">Sign Out</button>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">New Order</h1>
+          <p id="pageSubtitle">Select items, then review and send your order</p>
+        </div>
+        <div class="connection">
+          <span id="connectionDot"></span>
+          <span id="connectionText">Checking</span>
+        </div>
+      </header>
+
+      <div class="content">
+        <section id="newOrderView" class="view-panel">
+          <ol class="order-steps" aria-label="New order steps">
+            <li class="active" data-step-indicator="items"><span>1</span><strong>Select items</strong></li>
+            <li class="step-connector" aria-hidden="true"></li>
+            <li data-step-indicator="details"><span>2</span><strong>Customer &amp; send</strong></li>
+          </ol>
+
+          <div id="itemsStep" class="order-step">
+            <div class="grid order-layout items-layout">
+              <article class="card menu-card">
+                <h2>Menu</h2>
+                <input id="menuSearch" class="search" placeholder="Search menu item">
+                <div id="menuGrid" class="menu-grid"></div>
+              </article>
+
+              <article class="card cart-card">
+                <h2>Order Items</h2>
+                <div id="supplierCart" class="cart-list"></div>
+                <div class="cart-total">
+                  <span>Estimated Total</span>
+                  <strong id="supplierTotal">₹0.00</strong>
+                </div>
+                <button id="nextToDetails" class="primary-button">Next: Customer Details <span aria-hidden="true">→</span></button>
+                <div id="selectionError" class="error"></div>
+              </article>
+            </div>
+          </div>
+
+          <div id="detailsStep" class="order-step hidden">
+            <div class="grid order-layout details-layout">
+              <article class="card customer-card">
+                <h2>Customer Details</h2>
+                <label>Customer Name
+                  <input id="customerName" placeholder="Enter customer name">
+                </label>
+                <label>Mobile Number
+                  <input id="customerPhone" inputmode="numeric" maxlength="15" placeholder="Enter mobile number">
+                </label>
+                <label>Order Type
+                  <select id="orderType">
+                    <option value="dine_in" selected>Dine-in</option>
+                    <option value="parcel">Parcel</option>
+                    <option value="delivery">Delivery</option>
+                  </select>
+                </label>
+                <label id="tableLabel" class="hidden">Select Table
+                  <select id="tableSelect">
+                    <option value="">Choose an available table</option>
+                  </select>
+                  <small id="tableHelp" class="field-help">Only available tables can be selected.</small>
+                </label>
+                <label id="addressLabel" class="hidden">Delivery Address
+                  <textarea id="deliveryAddress" placeholder="Enter delivery address"></textarea>
+                </label>
+                <label>Customer Notes
+                  <textarea id="orderNote" placeholder="Special instruction"></textarea>
+                </label>
+              </article>
+
+              <article class="card review-card">
+                <h2>Review Order</h2>
+                <div id="orderReviewItems" class="review-items"></div>
+                <div class="cart-total">
+                  <span>Estimated Total</span>
+                  <strong id="reviewTotal">₹0.00</strong>
+                </div>
+                <div class="review-actions">
+                  <button id="backToItems" class="secondary-button">Back to Items</button>
+                  <button id="submitSupplierOrder" class="primary-button">Send to Main POS</button>
+                </div>
+                <div id="orderError" class="error"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="ordersView" class="view-panel hidden">
+          <article class="card orders-panel">
+            <h2>My Orders</h2>
+            <div id="supplierOrders" class="orders-grid"></div>
+          </article>
+        </section>
+
+        <section id="statusView" class="view-panel hidden">
+          <article class="card">
+            <h2>Live Order Status</h2>
+            <div id="statusCards" class="status-grid"></div>
+          </article>
+        </section>
+      </div>
+    </main>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js?v=10"></script>
+</body>
+</html>
